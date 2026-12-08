@@ -1,0 +1,350 @@
+{
+  "info": {
+    "name": "ВышBuild — Gateway API",
+    "description": "Запустите docker compose up --build. В Postman задайте working directory корнем проекта либо выберите examples/hello.go в запросе загрузки. Выполняйте запросы сверху вниз: успешная загрузка заполнит ID. Для проверки сбоя остановите analysis, выполните загрузку, сохраните submission.id из ошибки, запустите analysis и повторите анализ. Внутренние API описаны в README.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "assignment_id",
+      "value": "ДЗ-3"
+    },
+    {
+      "key": "submission_id",
+      "value": ""
+    },
+    {
+      "key": "report_id",
+      "value": ""
+    },
+    {
+      "key": "artifact_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Отправить Go-файл",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/submissions",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "submissions"
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "Георгий Мельников",
+              "type": "text"
+            },
+            {
+              "key": "assignment_id",
+              "value": "{{assignment_id}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "examples/hello.go"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.test(\"Проверка успешна\", () => pm.expect(data.report.success).to.eql(true));",
+              "pm.collectionVariables.set(\"submission_id\", data.submission.id);",
+              "pm.collectionVariables.set(\"report_id\", data.report.id);",
+              "pm.collectionVariables.set(\"artifact_id\", data.submission.artifact_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Получить сдачу",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/submissions/{{submission_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "submissions",
+            "{{submission_id}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Получить отчёт",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/reports/{{report_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "reports",
+            "{{report_id}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Есть проверки\", () => pm.expect(pm.response.json().checks).to.be.an(\"array\").that.is.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Сводка задания",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/assignments/{{assignment_id}}/reports",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "assignments",
+            "{{assignment_id}}",
+            "reports"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Есть сдачи\", () => pm.expect(pm.response.json().total).to.be.above(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Метаданные файла",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/artifacts/{{artifact_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "artifacts",
+            "{{artifact_id}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Скачать исходник",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/artifacts/{{artifact_id}}/content",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "artifacts",
+            "{{artifact_id}}",
+            "content"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Это исходник\", () => pm.expect(pm.response.text()).to.include(\"package main\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Повторить анализ (тот же отчёт)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/submissions/{{submission_id}}/analyze",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "submissions",
+            "{{submission_id}}",
+            "analyze"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"ID не изменился\", () => pm.expect(pm.response.json().report.id).to.eql(pm.collectionVariables.get(\"report_id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Валидация: нет метаданных",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/submissions",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "submissions"
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "",
+              "type": "text"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Неизвестная сдача",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/submissions/00000000000000000000000000000000",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "submissions",
+            "00000000000000000000000000000000"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

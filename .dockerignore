@@ -1,0 +1,6 @@
+.git
+data
+bin
+coverage.*
+*.pdf
+tmp
